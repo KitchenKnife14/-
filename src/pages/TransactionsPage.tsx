@@ -174,7 +174,7 @@ export default function TransactionsPage() {
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[180px]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input aria-label="Поиск операций" className="input pl-9" placeholder="Поиск по описанию или категории" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input aria-label="Поиск операций" className="input pl-9" placeholder="Поиск операций" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <select aria-label="Фильтр по типу операции" className="input w-auto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}>
           <option value="all">Все типы</option>

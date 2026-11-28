@@ -114,6 +114,19 @@ async function checkMobileRoutes(browser) {
       assert.equal(widths.viewport, viewport.width, `Unexpected CSS viewport on ${routePath}`)
       assert.ok(widths.document <= widths.viewport + 1, `Horizontal overflow on ${routePath} at ${viewport.width}px: ${JSON.stringify(widths)}`)
       assert.ok(widths.body <= widths.viewport + 1, `Body overflow on ${routePath} at ${viewport.width}px: ${JSON.stringify(widths)}`)
+      if (routePath === '/transactions') {
+        const search = routesPage.getByLabel('Поиск операций');
+        const hint = await search.evaluate(input => {
+          const style = getComputedStyle(input);
+          const canvas = document.createElement('canvas').getContext('2d');
+          canvas.font = `${style.fontSize} ${style.fontFamily}`;
+          return {
+            text: canvas.measureText(input.placeholder).width,
+            available: input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+          };
+        });
+        assert.ok(hint.text > 0 && hint.text <= hint.available, `Search hint clipped at ${viewport.width}px: ${JSON.stringify(hint)}`);
+      }
     }
   }
   await routesPage.goto(baseUrl + '/transactions', { waitUntil: 'networkidle' })
