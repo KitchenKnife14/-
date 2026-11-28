@@ -5,17 +5,18 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, 'gas/ScheduledDriveBackupProbe.gs'), 'utf8');
+const testScriptId = '1lTzvWps76sbMFYdkcaDSz7QuRRF4zXzOwQyBzjasC-jrssOaJAKMTZTF';
 const stateKey = 'FC_BACKUP_PROBE_STATE';
 const event = { triggerUid: 'test-trigger' };
 
 function harness() {
   const properties = new Map([
     ['FC_BACKUP_PROBE_ENABLED', 'SYNTHETIC_TEST_ONLY'],
-    ['FC_BACKUP_PROBE_SCRIPT_ID', 'test-script']
+    ['BACKEND_DIAGNOSTICS_ALLOWED_SCRIPT_ID', testScriptId]
   ]);
   const triggers = [];
   const archives = [];
-  const mode = { busy: false, shared: false, failInstall: false, failReceipt: false, badChecksum: false };
+  const mode = { scriptId: testScriptId, busy: false, shared: false, failInstall: false, failReceipt: false, badChecksum: false };
   let locked = false;
   const fixture = {
     getBytes: () => [],
@@ -67,7 +68,7 @@ function harness() {
       releaseLock() { assert.equal(locked, true); locked = false; }
     }) },
     ScriptApp: {
-      getScriptId: () => 'test-script',
+      getScriptId: () => mode.scriptId,
       getProjectTriggers: () => triggers,
       deleteTrigger: trigger => triggers.splice(triggers.indexOf(trigger), 1),
       newTrigger: name => ({ timeBased: () => ({ after: delay => ({ create() {
@@ -93,9 +94,15 @@ function harness() {
   return { context, properties, triggers, archives, mode };
 }
 
-test('requires explicitly enabled matching script before installing a trigger', () => {
+test('requires the explicitly enabled exact TEST script and matching allowlist', () => {
   const h = harness();
-  h.properties.set('FC_BACKUP_PROBE_SCRIPT_ID', 'different-script');
+  h.mode.scriptId = 'different-script';
+  h.properties.set('BACKEND_DIAGNOSTICS_ALLOWED_SCRIPT_ID', h.mode.scriptId);
+  assert.throws(h.context.scheduleDriveBackupProbe, /disabled/);
+  h.mode.scriptId = testScriptId;
+  assert.throws(h.context.scheduleDriveBackupProbe, /disabled/);
+  h.properties.set('BACKEND_DIAGNOSTICS_ALLOWED_SCRIPT_ID', testScriptId);
+  h.properties.delete('FC_BACKUP_PROBE_ENABLED');
   assert.throws(h.context.scheduleDriveBackupProbe, /disabled/);
   assert.equal(h.triggers.length, 0);
 });

@@ -1,4 +1,5 @@
 // One-shot trigger probe for the existing encrypted synthetic fixture.
+const FC_BACKUP_PROBE_TEST_SCRIPT = '1lTzvWps76sbMFYdkcaDSz7QuRRF4zXzOwQyBzjasC-jrssOaJAKMTZTF';
 const FC_BACKUP_PROBE_FOLDER = '1rqNhloUDWyfWKXxO1xq9-TmelrJZZy6X';
 const FC_BACKUP_PROBE_SOURCE = '1GEXpNF_0DlbkAbwrEwq4u0E-xlqrFIRD';
 const FC_BACKUP_PROBE_SHA256 = 'a0c565d95621f35b5890384346781965a38cde6473f512892586182b89abe63c';
@@ -8,7 +9,8 @@ const FC_BACKUP_PROBE_PROPERTY = 'FC_BACKUP_PROBE_STATE';
 function requireScheduledDriveBackupProbe_() {
   const properties = PropertiesService.getScriptProperties();
   if (properties.getProperty('FC_BACKUP_PROBE_ENABLED') !== 'SYNTHETIC_TEST_ONLY' ||
-      properties.getProperty('FC_BACKUP_PROBE_SCRIPT_ID') !== ScriptApp.getScriptId()) {
+      ScriptApp.getScriptId() !== FC_BACKUP_PROBE_TEST_SCRIPT ||
+      properties.getProperty('BACKEND_DIAGNOSTICS_ALLOWED_SCRIPT_ID') !== FC_BACKUP_PROBE_TEST_SCRIPT) {
     throw new Error('The scheduled TEST probe is disabled.');
   }
   return properties;
