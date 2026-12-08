@@ -1,0 +1,85 @@
+diff --git a/src/lib/accountBalances.d.ts b/src/lib/accountBalances.d.ts
+index 44db3730242d3a927bce5ffb4a7657cb29119913..069924074013b927a47d892c262122948f107fb3 100644
+--- a/src/lib/accountBalances.d.ts
++++ b/src/lib/accountBalances.d.ts
+@@ -1,2 +1,3 @@
+-import type { Account, Transaction } from './types'
+-export function calculateAccountBalances(accounts: Account[], transactions: Transaction[]): Map<string, number>
++import type { Account, Transaction } from './types'
++export type AccountBalanceEntry = Pick<Transaction, 'id' | 'family_id' | 'type' | 'amount_kopecks' | 'account_id' | 'to_account_id' | 'planned'>
++export function calculateAccountBalances(accounts: Account[], transactions: AccountBalanceEntry[]): Map<string, number>
+diff --git a/src/lib/budgetPageQueries.ts b/src/lib/budgetPageQueries.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..552a155718b90f6518daba10a948feda92d5443b
+--- /dev/null
++++ b/src/lib/budgetPageQueries.ts
+@@ -0,0 +1,33 @@
++import { googleSheets } from './googleSheets'
++import type { Account, Category, Transaction } from './types'
++
++export type TransactionPageData = {
++  txs: Transaction[]
++  categories: Category[]
++  accounts: Account[]
++  fromDashboard?: true
++}
++
++export function familyAccountsQuery(familyId: string) {
++  return googleSheets.from('accounts').select('*').eq('family_id', familyId)
++}
++
++export function familyCategoriesQuery(familyId: string) {
++  return googleSheets.from('categories').select('*').eq('family_id', familyId)
++}
++
++export function familyBalanceEntriesQuery(familyId: string) {
++  return googleSheets.from('transactions')
++    .select('id,family_id,type,amount_kopecks,account_id,to_account_id,planned')
++    .eq('family_id', familyId)
++}
++
++export function familyMonthTransactionsQuery(familyId: string, from: string, to: string) {
++  return googleSheets.from('transactions').select('*').eq('family_id', familyId)
++    .gte('operation_date', from).lte('operation_date', to)
++    .order('operation_date', { ascending: false }).order('created_at', { ascending: false })
++}
++
++export const accountsPageKey = (familyId: string | undefined) => JSON.stringify(['accounts', familyId])
++export const transactionsPageKey = (familyId: string | undefined, from: string, to: string) =>
++  JSON.stringify(['transactions', familyId, from, to])
+diff --git a/src/lib/moscowCalendar.ts b/src/lib/moscowCalendar.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c04d323a2757a4936cd470df5cf5a4078a59bcb4
+--- /dev/null
++++ b/src/lib/moscowCalendar.ts
+@@ -0,0 +1,30 @@
++let moscowCalendarFormatter: Intl.DateTimeFormat | undefined
++
++export const todayISO = (): string => {
++  moscowCalendarFormatter ??= new Intl.DateTimeFormat('en-GB', {
++    timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
++  })
++  const parts = moscowCalendarFormatter.formatToParts(new Date())
++  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? ''
++  return `${part('year')}-${part('month')}-${part('day')}`
++}
++
++export const currentMoscowDate = (): Date => {
++  const [year, month, day] = todayISO().split('-').map(Number)
++  return new Date(year, month - 1, day, 12)
++}
++
++export const currentMoscowMonth = (): { year: number; month: number } => {
++  const [year, month] = todayISO().split('-').map(Number)
++  return { year, month: month - 1 }
++}
++
++export const firstDayOfMonth = (year: number, month: number): string =>
++  `${year}-${String(month + 1).padStart(2, '0')}-01`
++
++export const monthRange = (year: number, month: number): { start: string; end: string } => {
++  const start = firstDayOfMonth(year, month)
++  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
++  const end = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
++  return { start, end }
++}
